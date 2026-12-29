@@ -164,7 +164,7 @@ You can also click **Stop Voice Assistant**. The optional browser wake-word test
 | Virtual Keyboard | Pinch to enter the highlighted key. Touch index and middle fingers to delete. Copy notes before navigating away. |
 | Presentation | Load a local PDF. Swipe left or right through the slides. |
 | Gaming | Play Orbit Dash. Pinch to play or pause and swipe to move, jump or duck. |
-| Voice | Ask Jarvis to tell the time, open a tool or search. Speech support varies by browser and audio may be sent to its recognition service. Typed commands also work. |
+| Voice | Ask Jarvis to open websites (“open YouTube”), Windows apps that have a link (“open Notepad”, “open Calculator”, “open Settings”), tools, or a search. The browser asks before it starts an app. Allow pop-ups for the site to open websites by voice without a click. Programs without a link, such as File Explorer, need the PC version. Speech support varies by browser and audio may be sent to its recognition service. Typed commands also work. |
 
 ### Poki controls in Chrome
 

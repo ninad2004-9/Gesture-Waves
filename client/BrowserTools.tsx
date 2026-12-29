@@ -2,6 +2,14 @@ import { useState, useRef, useEffect } from "react";
 import type { Action } from "./webHands";
 import { local } from "./browserMode";
 import { useJarvis } from "./useJarvis";
+import {
+  findTarget,
+  googleTarget,
+  launch,
+  openRequest,
+  searchTarget,
+  type Target,
+} from "./openApp";
 type Input = { input: React.MutableRefObject<(a: Action) => void> };
 export function Slides({ input }: Input) {
   const [page, set] = useState(0),
@@ -160,7 +168,8 @@ export function Voice({ go }: { go: (s: string) => void }) {
   const [text, write] = useState(""),
     [heard, hear] = useState(""),
     [reply, say] = useState(""),
-    [active, set] = useState(false);
+    [active, set] = useState(false),
+    [offer, setOffer] = useState<Target>();
   const jarvis = useJarvis({ hear, say, go, active, set });
   const rec = useRef<any>();
   // The microphone stays on between commands until the user stops it.
@@ -180,7 +189,26 @@ export function Voice({ go }: { go: (s: string) => void }) {
       .replace(/[.?!]+$/, "");
     hear(raw);
     write("");
-    let answer = "Try “open keyboard”, “what time is it” or “roll a die”.";
+    setOffer(undefined);
+    let answer = "Try “open YouTube”, “open Notepad” or “what time is it”.";
+    const wantedName = openRequest(q);
+    const target = (wantedName && findTarget(wantedName)) || searchTarget(q);
+    if (target) {
+      const opened = launch(target);
+      // The button is the way in when the browser wants a click first.
+      if (target.app || !opened) setOffer(target);
+      answer = opened
+        ? "Opening " + target.name + "."
+        : "Your browser blocked the new tab. Use the button below, or allow pop-ups for this site.";
+      say(
+        target.app
+          ? answer +
+              " If your browser asks, allow it. Nothing opened? Use the button."
+          : answer,
+      );
+      speak(answer);
+      return;
+    }
     const path = Object.entries({
       mouse: "virtual-mouse",
       keyboard: "virtual-keyboard",
@@ -189,7 +217,7 @@ export function Voice({ go }: { go: (s: string) => void }) {
       game: "gaming-mode",
       gaming: "gaming-mode",
       home: "",
-    }).find(([key]) => q.startsWith("open ") && q.includes(key));
+    }).find(([key]) => wantedName?.includes(key));
     if (spoken && /^(stop listening|goodbye|bye|exit)$/.test(q)) {
       stop();
       say("Stopped listening.");
@@ -199,7 +227,10 @@ export function Voice({ go }: { go: (s: string) => void }) {
       go("/" + path[1]);
       return;
     }
-    if (/\btime\b/.test(q))
+    if (wantedName) {
+      answer = "A website can’t open “" + wantedName + "”.";
+      setOffer(googleTarget(wantedName));
+    } else if (/\btime\b/.test(q))
       answer = new Date().toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
@@ -209,8 +240,6 @@ export function Voice({ go }: { go: (s: string) => void }) {
       answer = Math.random() < 0.5 ? "Heads" : "Tails";
     else if (q.includes("roll"))
       answer = "You rolled " + (1 + Math.floor(Math.random() * 6));
-    else if (q.startsWith("search "))
-      answer = "Use the Google link below to see results.";
     else if (!q || q === "hello") answer = "Hello! What would you like to do?";
     else if (spoken) {
       // Probably background talk: show the hint without speaking over it.
@@ -323,7 +352,6 @@ export function Voice({ go }: { go: (s: string) => void }) {
     set(true);
     start();
   }
-  const query = heard.match(/search (?:for )?(.+)/i)?.[1];
   return (
     <div className="space-y-5">
       <h2 className="text-xl font-bold">Ask Jarvis</h2>
@@ -360,21 +388,17 @@ export function Voice({ go }: { go: (s: string) => void }) {
       <div aria-live="polite">
         {heard && <p>You · {heard}</p>}
         <strong className="text-teal-200">{reply}</strong>
-        {query && reply.startsWith("Use the Google") && (
-          <a
-            className="block underline"
-            target="_blank"
-            rel="noreferrer"
-            href={
-              "https://www.google.com/search?q=" + encodeURIComponent(query)
-            }
-          >
-            Search Google for {query}
-          </a>
+        {offer && (
+          <button className="block mt-3" onClick={() => launch(offer)}>
+            Open {offer.name}
+          </button>
         )}
       </div>
       <div className="flex gap-2 flex-wrap">
         {[
+          "Open YouTube",
+          "Open Notepad",
+          "Open Calculator",
           "What time is it?",
           "Today's date",
           "Flip a coin",
